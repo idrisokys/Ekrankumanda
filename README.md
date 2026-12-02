@@ -1,4 +1,7 @@
-# hdd-share
+# Ekran Kumandası
 
-- `app/` – Android uygulaması (USB diski ağda HTTP/WebDAV ile paylaşır, port 8080)
-- `sobe-extension/` – Sobe Chrome eklentisi (Chrome'da "Paketlenmemiş öğe yükle" ile bu klasörü seç)
+Android 10+ (arm64-v8a) için ekranda şeffaf yön/seçim tuşları gösteren kumanda uygulaması.
+Erişilebilirlik servisi kullanır: yön tuşları odağı hareket ettirir, OK odaktaki öğeye tıklar.
+
+## Derleme
+GitHub'a yükle; Actions otomatik derler ve Releases'e `EkranKumandasi-arm64-v8a.apk` ekler.

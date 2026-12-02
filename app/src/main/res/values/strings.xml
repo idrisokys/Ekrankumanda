@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Ekran Kumandası</string>
+    <string name="service_desc">Ekranda şeffaf yön ve seçim tuşları gösterir; uygulamalarda odağı hareket ettirir ve seçim yapar.</string>
+</resources>
