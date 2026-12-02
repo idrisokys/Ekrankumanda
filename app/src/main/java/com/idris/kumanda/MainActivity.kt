@@ -38,7 +38,10 @@ class MainActivity : Activity() {
             text = "ADB bağlantısını sına"
             setOnClickListener {
                 status.text = "Bağlanıyor…"
-                thread { val r = AdbBridge.test(applicationContext); runOnUiThread { status.text = r } }
+                thread {
+                    val r = AdbBridge.test(applicationContext) { m -> runOnUiThread { status.text = m } }
+                    runOnUiThread { status.text = r }
+                }
             }
         })
         layout.addView(status)
