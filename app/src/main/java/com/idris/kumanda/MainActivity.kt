@@ -21,7 +21,7 @@ class MainActivity : Activity() {
         layout.addView(TextView(this).apply {
             text = "Ekran Kumandası\n\n1. Aşağıdaki düğmeyle Erişilebilirlik ayarlarını aç.\n" +
                 "2. \"Ekran Kumandası\" servisini aç.\n" +
-                "3. Kumanda ekranda şeffaf olarak belirir. Başlıktaki ⠿ ile sürükle, – ile küçült."
+                "3. Kumanda ekranda şeffaf belirir. ⠿ ile sürükle, – ile gizle. Yön tuşları sarı çerçeveyle seçimi gösterir, ⏎ seçer."
             textSize = 16f
         })
         layout.addView(Button(this).apply {
