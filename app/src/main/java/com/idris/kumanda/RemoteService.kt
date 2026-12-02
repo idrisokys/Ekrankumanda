@@ -91,16 +91,16 @@ class RemoteService : AccessibilityService() {
 
     // ---------- Arayüz (tüm tuşlar aynı boyutta) ----------
 
-    private fun circle(fill: String, stroke: String) = GradientDrawable().apply {
+    private fun circle(stroke: String, widthDp: Int) = GradientDrawable().apply {
         shape = GradientDrawable.OVAL
-        setColor(Color.parseColor(fill))
-        setStroke(dp(1), Color.parseColor(stroke))
+        setColor(Color.TRANSPARENT)
+        setStroke(dp(widthDp), Color.parseColor(stroke))
     }
 
     private fun btn(): View = View(this).apply {
         background = StateListDrawable().apply {
-            addState(intArrayOf(android.R.attr.state_pressed), circle("#66FFC107", "#99FFC107"))
-            addState(intArrayOf(), circle("#0F000000", "#2EFFFFFF"))
+            addState(intArrayOf(android.R.attr.state_pressed), circle("#FFFFC107", 3))
+            addState(intArrayOf(), circle("#B3FFFFFF", 2))
         }
         layoutParams = LinearLayout.LayoutParams(dp(56), dp(56)).apply {
             setMargins(dp(4), dp(4), dp(4), dp(4))
