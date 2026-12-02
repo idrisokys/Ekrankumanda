@@ -2,9 +2,9 @@
 
 Android 10+ (arm64-v8a) için ekranda şeffaf yön / Enter / Geri / Ana ekran kumandası.
 
-- Tuşlar: ADB bağlıysa **gerçek tuş olayı** (DPAD_UP/DOWN/LEFT/RIGHT, ENTER) gönderilir.
-- ADB bağlı değilse erişilebilirlik tabanlı yedek mod çalışır (ekran konumuna göre seçim).
-- Geri ve Ana ekran her zaman erişilebilirlik servisiyle çalışır.
+- Tuşlar: ADB bağlıysa cihaz içinde shell yetkisiyle küçük bir tuş sunucusu (hızlı mod) başlatılır; tuşlar gerçek DPAD/ENTER olayı olarak anında gider, basılı tutunca tekrar eder.
+- Yalnızca ADB ile çalışır; ADB yoksa tuşlar çalışmaz ve ekranda uyarı çıkar.
+- Geri ve Ana ekran düğmeleri erişilebilirlik servisiyle çalışır (overlay için de servis gerekir).
 
 ## Kurulum
 1. Erişilebilirlik ayarlarından "Ekran Kumandası" servisini aç.

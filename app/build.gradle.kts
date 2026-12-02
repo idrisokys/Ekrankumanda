@@ -9,8 +9,8 @@ android {
         applicationId = "com.idris.kumanda"
         minSdk = 29
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 4
+        versionName = "1.3"
         ndk { abiFilters += listOf("arm64-v8a") }
     }
     compileOptions {

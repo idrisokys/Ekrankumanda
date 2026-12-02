@@ -22,11 +22,11 @@ class MainActivity : Activity() {
             textSize = 15f
             text = "Ekran Kumandası\n\n" +
                 "1) Erişilebilirlik ayarlarından \"Ekran Kumandası\" servisini aç (kumanda ekranda belirir).\n\n" +
-                "2) Gerçek D-pad/Enter tuşları için (bir kez): USB hata ayıklama açıkken bilgisayardan\n" +
+                "2) D-pad/Enter tuşları için (bir kez): USB hata ayıklama açıkken bilgisayardan\n" +
                 "   adb tcpip 5555\n" +
                 "   komutunu çalıştır.\n\n" +
                 "3) Aşağıdaki \"ADB bağlantısını sına\" düğmesine bas, çıkan \"USB hata ayıklamaya izin ver\" penceresinde \"Her zaman izin ver\"i onayla.\n\n" +
-                "Cihaz yeniden başlayınca 2. adım tekrar gerekir. ADB bağlı değilse kumanda yedek modda (ekran konumuna göre) çalışır.\n\n" +
+                "Bağlanınca \"Hızlı mod aktif\" yazar: tuşlar gerçek tuş olarak anında gider, basılı tutunca tekrar eder. Cihaz yeniden başlayınca 2. adım tekrar gerekir.  Kumanda yalnızca ADB ile çalışır; ADB bağlı değilse tuşlar çalışmaz ve uyarı çıkar. Geri ve Ana ekran düğmeleri erişilebilirlik servisiyle çalışır.\n\n" +
                 "Root varsa: su -c \"setprop service.adb.tcp.port 5555; stop adbd; start adbd\""
         })
         val status = TextView(this).apply { textSize = 15f; setPadding(0, pad / 2, 0, pad / 2) }

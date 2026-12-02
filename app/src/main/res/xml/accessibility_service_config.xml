@@ -3,7 +3,5 @@
     android:accessibilityEventTypes="typeWindowStateChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:accessibilityFlags="flagDefault"
-    android:canRetrieveWindowContent="true"
-    android:canPerformGestures="true"
     android:description="@string/service_desc"
     android:notificationTimeout="100" />
