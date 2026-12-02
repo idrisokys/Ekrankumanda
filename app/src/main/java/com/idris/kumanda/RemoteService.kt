@@ -2,12 +2,20 @@ package com.idris.kumanda
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ColorFilter
+import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.Rect
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
@@ -15,12 +23,43 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import kotlin.math.abs
+
+/** Yazı tipine bağlı olmayan, çizilen geri (◁) simgesi. */
+private class BackIcon(private val stroke: Float) : Drawable() {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = Color.WHITE
+        strokeWidth = stroke
+        strokeJoin = Paint.Join.ROUND
+    }
+    private val path = android.graphics.Path()
+
+    override fun draw(canvas: Canvas) {
+        val b = bounds
+        val cx = b.exactCenterX()
+        val cy = b.exactCenterY()
+        val s = minOf(b.width(), b.height()) * 0.2f
+        path.reset()
+        path.moveTo(cx + s * 0.8f, cy - s * 1.1f)
+        path.lineTo(cx - s * 0.9f, cy)
+        path.lineTo(cx + s * 0.8f, cy + s * 1.1f)
+        path.close()
+        canvas.drawPath(path, paint)
+    }
+
+    override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+    override fun setColorFilter(cf: ColorFilter?) { paint.colorFilter = cf }
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity() = PixelFormat.TRANSLUCENT
+}
 
 class RemoteService : AccessibilityService() {
 
     private class Cand(val node: AccessibilityNodeInfo, val rect: Rect)
 
+    private val handler = Handler(Looper.getMainLooper())
     private lateinit var wm: WindowManager
     private lateinit var params: WindowManager.LayoutParams
     private var root: LinearLayout? = null
@@ -28,6 +67,7 @@ class RemoteService : AccessibilityService() {
     private var hlParams: WindowManager.LayoutParams? = null
     private var curRect: Rect? = null
     private var collapsed = false
+    private var lastToast = 0L
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
@@ -52,18 +92,36 @@ class RemoteService : AccessibilityService() {
         super.onDestroy()
     }
 
+    // ---------- Tuş gönderme: önce gerçek tuş (ADB), olmazsa yedek mod ----------
+
+    private fun sendKey(code: Int, long: Boolean, fallback: () -> Unit) {
+        AdbBridge.sendKey(applicationContext, code, long) { ok ->
+            if (!ok) handler.post {
+                val now = System.currentTimeMillis()
+                if (now - lastToast > 15000) {
+                    lastToast = now
+                    Toast.makeText(this, "ADB bağlı değil: yedek mod", Toast.LENGTH_SHORT).show()
+                }
+                fallback()
+            }
+        }
+    }
+
+    private fun press(code: Int, dir: Int) = sendKey(code, false) { fallbackMove(dir) }
+
     // ---------- Arayüz (tüm tuşlar aynı boyutta) ----------
 
-    private fun btn(label: String): TextView = TextView(this).apply {
+    private fun btn(label: String, icon: Drawable? = null): TextView = TextView(this).apply {
         text = label
         textSize = 22f
         setTextColor(Color.WHITE)
         gravity = Gravity.CENTER
-        background = GradientDrawable().apply {
+        val bg = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
             setColor(Color.parseColor("#66000000"))
             setStroke(dp(2), Color.parseColor("#99FFFFFF"))
         }
+        background = if (icon != null) LayerDrawable(arrayOf(bg, icon)) else bg
         layoutParams = LinearLayout.LayoutParams(dp(56), dp(56)).apply {
             setMargins(dp(4), dp(4), dp(4), dp(4))
         }
@@ -77,20 +135,20 @@ class RemoteService : AccessibilityService() {
 
     private fun buildOverlay() {
         val handle = btn("⠿")
-        val up = btn("▲").apply { setOnClickListener { move(View.FOCUS_UP) } }
+        val up = btn("▲").apply { setOnClickListener { press(KeyEvent.KEYCODE_DPAD_UP, View.FOCUS_UP) } }
         val hide = btn("–")
-        val left = btn("◀").apply { setOnClickListener { move(View.FOCUS_LEFT) } }
-        val enter = btn("⏎").apply {
-            setOnClickListener { enter(false) }
-            setOnLongClickListener { enter(true); true }
+        val left = btn("◀").apply { setOnClickListener { press(KeyEvent.KEYCODE_DPAD_LEFT, View.FOCUS_LEFT) } }
+        val enterBtn = btn("⏎").apply {
+            setOnClickListener { sendKey(KeyEvent.KEYCODE_ENTER, false) { doEnter(false) } }
+            setOnLongClickListener { sendKey(KeyEvent.KEYCODE_ENTER, true) { doEnter(true) }; true }
         }
-        val right = btn("▶").apply { setOnClickListener { move(View.FOCUS_RIGHT) } }
-        val back = btn("⮌").apply { setOnClickListener { performGlobalAction(GLOBAL_ACTION_BACK) } }
-        val down = btn("▼").apply { setOnClickListener { move(View.FOCUS_DOWN) } }
+        val right = btn("▶").apply { setOnClickListener { press(KeyEvent.KEYCODE_DPAD_RIGHT, View.FOCUS_RIGHT) } }
+        val back = btn("", BackIcon(dp(2).toFloat())).apply { setOnClickListener { performGlobalAction(GLOBAL_ACTION_BACK) } }
+        val down = btn("▼").apply { setOnClickListener { press(KeyEvent.KEYCODE_DPAD_DOWN, View.FOCUS_DOWN) } }
         val home = btn("⌂").apply { setOnClickListener { performGlobalAction(GLOBAL_ACTION_HOME) } }
 
         val rowTop = row(handle, up, hide)
-        val rowMid = row(left, enter, right)
+        val rowMid = row(left, enterBtn, right)
         val rowBot = row(back, down, home)
 
         val container = LinearLayout(this).apply {
@@ -143,7 +201,7 @@ class RemoteService : AccessibilityService() {
         wm.addView(container, params)
     }
 
-    // ---------- Seçim çerçevesi ----------
+    // ---------- Yedek mod: seçim çerçevesi ----------
 
     private fun showHighlight(r: Rect) {
         if (r.width() <= 0 || r.height() <= 0) return
@@ -178,7 +236,26 @@ class RemoteService : AccessibilityService() {
         if (!collapsed) showHighlight(r)
     }
 
-    // ---------- Gezinme (uygulama odağından bağımsız, ekran konumuna göre) ----------
+    // ---------- Yedek mod: gezinme ----------
+
+    private fun currentFocus(rootNode: AccessibilityNodeInfo): AccessibilityNodeInfo? =
+        rootNode.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+            ?: rootNode.findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY)
+
+    private fun fallbackMove(dir: Int) {
+        val rootNode = rootInActiveWindow ?: return
+        // 1) Uygulamanın kendi odağı varsa onu kullan
+        val f = currentFocus(rootNode)
+        if (f != null) {
+            val n = f.focusSearch(dir)
+            if (n != null && n != f &&
+                (n.performAction(AccessibilityNodeInfo.ACTION_FOCUS) ||
+                    n.performAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS))
+            ) return
+        }
+        // 2) Ekran konumuna göre gezin
+        move(rootNode, dir)
+    }
 
     private fun candidates(rootNode: AccessibilityNodeInfo): List<Cand> {
         val dm = resources.displayMetrics
@@ -201,8 +278,7 @@ class RemoteService : AccessibilityService() {
         return (if (hard.isNotEmpty()) hard else soft).distinctBy { it.rect }
     }
 
-    private fun move(dir: Int) {
-        val rootNode = rootInActiveWindow ?: return
+    private fun move(rootNode: AccessibilityNodeInfo, dir: Int) {
         val cands = candidates(rootNode)
         val cur = curRect
         if (cands.isEmpty()) {
@@ -263,25 +339,37 @@ class RemoteService : AccessibilityService() {
         }
     }
 
-    // ---------- Enter (seç) ----------
+    // ---------- Yedek mod: Enter ----------
 
-    private fun enter(long: Boolean) {
-        val cur = curRect ?: return
+    private fun clickUp(start: AccessibilityNodeInfo?, long: Boolean): Boolean {
+        val act = if (long) AccessibilityNodeInfo.ACTION_LONG_CLICK else AccessibilityNodeInfo.ACTION_CLICK
+        var c = start
+        while (c != null) {
+            val ok = if (long) c.isLongClickable else c.isClickable
+            if (ok && c.performAction(act)) return true
+            c = c.parent
+        }
+        return false
+    }
+
+    private fun doEnter(long: Boolean) {
         val rootNode = rootInActiveWindow
+        val cur = curRect
+        if (cur == null) {
+            // Seçim yoksa uygulamanın odaklı öğesine bas
+            if (rootNode != null) currentFocus(rootNode)?.let { f ->
+                if (clickUp(f, long)) return
+                val r = Rect(); f.getBoundsInScreen(r)
+                tap(r.exactCenterX(), r.exactCenterY(), if (long) 600 else 50)
+            }
+            return
+        }
         if (rootNode != null) {
             val cands = candidates(rootNode)
             val target = cands.firstOrNull { it.rect == cur }
                 ?: cands.filter { it.rect.contains(cur.centerX(), cur.centerY()) }
                     .minByOrNull { it.rect.width().toLong() * it.rect.height() }
-            if (target != null) {
-                val act = if (long) AccessibilityNodeInfo.ACTION_LONG_CLICK else AccessibilityNodeInfo.ACTION_CLICK
-                var c: AccessibilityNodeInfo? = target.node
-                while (c != null) {
-                    val ok = if (long) c.isLongClickable else c.isClickable
-                    if (ok && c.performAction(act)) return
-                    c = c.parent
-                }
-            }
+            if (target != null && clickUp(target.node, long)) return
         }
         tap(cur.exactCenterX(), cur.exactCenterY(), if (long) 600 else 50)
     }

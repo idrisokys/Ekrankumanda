@@ -19,3 +19,7 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
 }
+
+dependencies {
+    implementation("dev.mobile:dadb:1.2.10")
+}
